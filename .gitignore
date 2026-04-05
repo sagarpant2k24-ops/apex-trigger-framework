@@ -1,0 +1,17 @@
+# SFDX
+.sfdx/
+.localdevserver/
+
+# VS Code
+.vscode/
+
+# Node
+node_modules/
+npm-debug.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Scratch org config (optional, some teams commit this)
+config/project-scratch-def.json
