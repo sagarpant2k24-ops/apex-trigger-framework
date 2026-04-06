@@ -1,24 +1,25 @@
-public with sharing class AccountTriggerHandler {
-   
-    public void handleBeforeDelete(Map<Id, Account> accountMap) {
-        /* Requirement: Prevent deletion of accounts that have closed won opportunities. */
-        if(TriggerHelper.isAccountTriggerRunning) return;
-        try {
-            TriggerHelper.isAccountTriggerRunning = true;
-            AccountService.validateNoDeletionWithClosedWon(accountMap);
-        } finally {
-            TriggerHelper.isAccountTriggerRunning = false;
-        }
+public with sharing class AccountTriggerHandler extends TriggerHandler {
+    
+    private static Boolean running = false;
+    
+    override protected Boolean isRunning() {
+        return running;
+    }
+    
+    override protected void setRunning(Boolean value) {
+        running = value;
     }
 
-    public void handleAfterUpdate(List<Account> accountList, Map<Id,Account> accountMap) {
+    override protected void handleBeforeDelete(Map<Id, SObject> oldMap) {
+        /* Requirement: Prevent deletion of accounts that have closed won opportunities. */
+        AccountService.validateNoDeletionWithClosedWon((Map<Id, Account>) oldMap);
+    }
+
+    override protected void handleAfterUpdate(List<SObject> newList, Map<Id, SObject> oldMap) {
         /* Requirement: When an account is deactivated, automatically Close Lost all the Opportunities */
-        if(TriggerHelper.isAccountTriggerRunning) return;
-        try {
-            TriggerHelper.isAccountTriggerRunning = true;
-            AccountService.closeLostOpportunitiesForDeactivatedAccounts(accountList, accountMap);
-        } finally {
-            TriggerHelper.isAccountTriggerRunning = false;
-        }
+        AccountService.closeLostOpportunitiesForDeactivatedAccounts(
+            (List<Account>) newList,
+            (Map<Id, Account>) oldMap
+        );
     }
 }

@@ -1,38 +1,29 @@
-public with sharing class OpportunityTriggerHandler {
+public with sharing class OpportunityTriggerHandler extends TriggerHandler {
     
-    public void handleBeforeInsert(List<Opportunity> opportunityList) {
+    private static Boolean running = false;
+    
+    override protected Boolean isRunning() {
+        return running;
+    }
+    
+    override protected void setRunning(Boolean value) {
+        running = value;
+    }
+
+    override protected void handleBeforeInsert(List<SObject> newList) {
         /* Requirement: When creating an opportunity, automatically populate the Region field based on the related Account's Region. */
-        if(TriggerHelper.isOpportunityTriggerRunning) return;
-        try {
-            TriggerHelper.isOpportunityTriggerRunning = true;
-            OpportunityService.populateRegionOnOpportunity(opportunityList);
-        } finally {
-            TriggerHelper.isOpportunityTriggerRunning = false;
-        }
+        OpportunityService.populateRegionOnOpportunity((List<Opportunity>) newList);
     }
 
-    public void handleBeforeUpdate(List<Opportunity> opportunityList, Map<Id, Opportunity> opportunityMap) {
+    override protected void handleBeforeUpdate(List<SObject> newList, Map<Id, SObject> oldMap) {
         /* Requirement: On every Opportunity Update Stamp the current user's role in LastModifiedByRole__c */
-        if(TriggerHelper.isOpportunityTriggerRunning) return;
-        try {
-            TriggerHelper.isOpportunityTriggerRunning = true;
-            OpportunityService.stampUserRoleOnOpportunity(opportunityList);
-        } finally {
-            TriggerHelper.isOpportunityTriggerRunning = false;
-        }
+        OpportunityService.stampUserRoleOnOpportunity((List<Opportunity>) newList);
     }
 
-    public void handleAfterUpdate(List<Opportunity> opportunityList, Map<Id, Opportunity> opportunityMap) {
+    override protected void handleAfterUpdate(List<SObject> newList, Map<Id, SObject> oldMap) {
         /* Requirement: Whenever Amount is updated on Opportunity, recalculate the TotalPipelineAmount__c on parent Account. */
         /* Requirement: When opportunity is 'Closed Won' and Amount > 100000 send email to account owner */
-        if(TriggerHelper.isOpportunityTriggerRunning) return;
-        try {
-            TriggerHelper.isOpportunityTriggerRunning = true;
-            OpportunityService.recalculatePipelineAmount(opportunityList);
-            OpportunityService.notifyOwnerOnClosedWon(opportunityList, opportunityMap);
-        } finally {
-            TriggerHelper.isOpportunityTriggerRunning = false;
-        }
+        OpportunityService.recalculatePipelineAmount((List<Opportunity>) newList);
+        OpportunityService.notifyOwnerOnClosedWon((List<Opportunity>) newList, (Map<Id, Opportunity>) oldMap);
     }
-
 }
